@@ -248,7 +248,9 @@ async function press(cdp, viewport, selector) {
   })()`);
   if (!point.hit) throw new Error(`${selector} is covered, cannot press it`);
   if (viewport.mobile) {
-    await cdp.send("Input.synthesizeTapGesture", { x: point.x, y: point.y });
+    // Input.synthesizeTapGesture sends the touch but no click in Chrome 159.
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: point.x, y: point.y }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     return;
   }
   await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y });
@@ -349,7 +351,7 @@ async function selfTest(cdp, viewport, url, snippet, snippets) {
   if (flagged !== 1) throw new Error("self-test: a wrong key was not flagged");
   const acc = await cdp.eval(`document.querySelector("#stat-acc").textContent`);
   if (acc === "100%") throw new Error("self-test: a wrong key did not lower accuracy");
-  await cdp.eval(`document.querySelector("#code-wrap").style.cssText = "top:40px;left:0;transform:none"; 0`);
+  await cdp.eval(`document.querySelector("#code-wrap").style.cssText = "top:40px;bottom:auto;left:0;transform:none"; 0`);
   const forced = assess(await cdp.eval(MEASURE));
   if (!forced.statsOverlap) throw new Error("self-test: a forced overlap was not detected");
   console.log(`self-test ${viewport.width}x${viewport.height}: wrong key flagged, forced overlap detected`);
