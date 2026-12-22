@@ -365,6 +365,36 @@ export const SNIPPETS: Snippet[] = [
       'println!("{}", PORTS["https"]);',
     ),
   },
+  {
+    id: "rust-collect-result",
+    language: "rust",
+    category: "functions",
+    difficulty: "hard",
+    label: "collect Result",
+    description: "1つでも変換に失敗したら、そのエラーを返して全体を止める",
+    code: j(
+      "fn parse_all(input: &str) -> Result<Vec<i32>, ParseIntError> {",
+      "  input",
+      "    .split(',')",
+      "    .map(|s| s.trim().parse::<i32>())",
+      "    .collect()",
+      "}",
+    ),
+  },
+  {
+    id: "rust-rc-refcell",
+    language: "rust",
+    category: "basics",
+    difficulty: "hard",
+    label: "Rc<RefCell>",
+    description: "複数の持ち主で同じ値を共有し、借用の検査を実行時に回して書き換える",
+    code: j(
+      "let shared = Rc::new(RefCell::new(vec![1, 2]));",
+      "let other = Rc::clone(&shared);",
+      "other.borrow_mut().push(3);",
+      'println!("{:?}", shared.borrow());',
+    ),
+  },
   // ---------------- Algorithms ----------------
   {
     id: "algo-factorial",

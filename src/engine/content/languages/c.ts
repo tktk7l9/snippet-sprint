@@ -279,6 +279,22 @@ export const SNIPPETS: Snippet[] = [
       "  } while (0)",
     ),
   },
+  {
+    id: "c-snprintf",
+    language: "c",
+    category: "functions",
+    difficulty: "medium",
+    label: "snprintf",
+    description: "書き込む大きさを渡し、返り値で切り詰められたかを確かめる",
+    code: j(
+      "char path[32];",
+      'int n = snprintf(path, sizeof path, "%s/%s.txt", dir, name);',
+      "if (n < 0 || (size_t)n >= sizeof path) {",
+      '  fputs("path too long\\n", stderr);',
+      "  return 1;",
+      "}",
+    ),
+  },
   // ---------------- Algorithms ----------------
   {
     id: "algo-str-reverse",
