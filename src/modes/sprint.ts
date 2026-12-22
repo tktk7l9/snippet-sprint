@@ -72,10 +72,10 @@ export class SprintMode implements GameMode {
   }
 
   backspace(): void {
-    if (this.session) {
-      this.session.backspace();
-      this.hud.refresh(this.session);
-    }
+    if (!this.session) return;
+    if (this.session.backspace() === "taken-back") this.services.takeBack();
+    this.hud.refresh(this.session);
+    this.hud.setProgress(this.session.progress);
   }
 
   update(_dt: number, now: number): void {

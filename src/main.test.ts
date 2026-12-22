@@ -171,6 +171,23 @@ describe("main bootstrap", () => {
     expect(mocks.loadLanguages).toHaveBeenCalledWith(["rust"]);
   });
 
+  it("says that it is loading when START takes a while, and starts only one round", async () => {
+    let arrive!: () => void;
+    mocks.loadLanguages.mockImplementation(() => new Promise<void>((r) => (arrive = r)));
+    await import("./main.js");
+    const start = byId("start-btn");
+    start.click();
+    expect(start.textContent).toBe("START"); // no flicker when everything is cached
+    await vi.waitFor(() => expect(start.textContent).toBe("読み込み中…"));
+    expect(start.getAttribute("aria-busy")).toBe("true");
+    start.click();
+    arrive();
+    await flush();
+    expect(mocks.controller.start).toHaveBeenCalledTimes(1);
+    expect(start.textContent).toBe("START");
+    expect(start.getAttribute("aria-busy")).toBe("false");
+  });
+
   it("explains next to START when the snippets cannot be fetched, offers a reload, and recovers on the next try", async () => {
     const online = mocks.loadLanguages.getMockImplementation();
     mocks.loadLanguages.mockRejectedValue(new Error("offline"));

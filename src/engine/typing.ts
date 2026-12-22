@@ -22,6 +22,9 @@ export interface InputResult {
   readonly advanced: number;
 }
 
+/** What Backspace did: only `taken-back` undoes a character that was typed. */
+export type BackspaceResult = "nothing" | "error-cleared" | "taken-back";
+
 const isIndent = (ch: string): boolean => ch === " " || ch === "\t";
 
 export class TypingSession {
@@ -94,19 +97,25 @@ export class TypingSession {
   /**
    * Backspace. A wrong key never advances the cursor, so with an outstanding
    * mistake there is nothing to delete: only the error flag is cleared and the
-   * correct input stays (SHIG 38, 54). Otherwise step back one settled cell.
-   * Returns false when nothing changed.
+   * correct input stays (SHIG 38, 54). Otherwise take back the last typed
+   * character. Indentation the session filled in goes with the line break it
+   * followed: nobody typed it, so nobody should have to type it again.
    */
-  backspace(): boolean {
+  backspace(): BackspaceResult {
     if (this.errored) {
       this.errored = false;
-      return true;
+      return "error-cleared";
     }
-    if (this.idx === 0) return false;
-    this.idx--;
-    this.cells[this.idx].status = "pending";
-    this.cells[this.idx].auto = false;
-    return true;
+    if (this.idx === 0) return "nothing";
+    let cell: Cell;
+    let auto: boolean;
+    do {
+      cell = this.cells[--this.idx];
+      auto = cell.auto;
+      cell.status = "pending";
+      cell.auto = false;
+    } while (auto);
+    return "taken-back";
   }
 
   // Mark and skip over leading indentation, returning how many cells were filled.

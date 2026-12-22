@@ -37,6 +37,7 @@ function makeServices() {
       stats.record(correct, expected, clock);
       return stats.combo;
     }),
+    takeBack: vi.fn(() => stats.takeBack()),
     stats: vi.fn((now: number) => stats.snapshot(now)),
     finish: vi.fn(),
     toast: vi.fn(),
@@ -135,10 +136,15 @@ describe("SprintMode", () => {
   it("backspace steps the cursor back and refreshes the view", () => {
     mode.begin(config);
     mode.inputChar("a");
+    expect(byId("progress-fill").style.width).toBe("17%");
     mode.backspace();
     const spans = byId("code").querySelectorAll("span");
     expect(spans[0].className).toBe("ch current");
     expect(spans[1].className).toBe("ch pending");
+    expect(byId("progress-fill").style.width).toBe("0%");
+    expect(env.services.takeBack).toHaveBeenCalledTimes(1);
+    mode.backspace(); // nothing left to take back
+    expect(env.services.takeBack).toHaveBeenCalledTimes(1);
   });
 
   it("backspace after a miss clears the error without undoing correct input", () => {
@@ -149,6 +155,7 @@ describe("SprintMode", () => {
     expect(classes()).toEqual(["ch correct", "ch current error"]);
     mode.backspace();
     expect(classes()).toEqual(["ch correct", "ch current"]);
+    expect(env.services.takeBack).not.toHaveBeenCalled();
   });
 
   it("finishes with a score once the last character lands and auto-skips indentation", () => {

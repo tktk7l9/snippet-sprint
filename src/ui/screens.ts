@@ -157,6 +157,12 @@ export class Screens {
     handlers.onStart(this.config());
   }
 
+  /** Say that START was accepted while the game is still downloading (SHIG 65, 25). */
+  setStarting(on: boolean): void {
+    this.startBtn.textContent = on ? "読み込み中…" : "START";
+    this.startBtn.setAttribute("aria-busy", String(on));
+  }
+
   /**
    * A round could not start (e.g. offline before this language was ever
    * fetched): say why next to START and offer the way out, a reload, since a

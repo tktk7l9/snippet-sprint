@@ -55,11 +55,31 @@ function warmRest(): void {
   idle(() => void warmAll().catch(() => (warmed = false)));
 }
 
+/** A cached game starts within this time, so the label does not flicker. */
+const STARTING_LABEL_DELAY_MS = 200;
+let starting = false;
+
 async function boot(cfg: PlayConfig): Promise<void> {
+  // Pressing START again while it loads must not deal a second snippet.
+  if (starting) return;
+  starting = true;
+  const label = setTimeout(() => screens.setStarting(true), STARTING_LABEL_DELAY_MS);
+  try {
+    if (await load(cfg)) warmRest();
+  } finally {
+    clearTimeout(label);
+    screens.setStarting(false);
+    starting = false;
+  }
+}
+
+/** Load what the round needs and start it. False when it could not start (the reason is shown). */
+async function load(cfg: PlayConfig): Promise<boolean> {
   try {
     // The round waits only for the chosen languages; the Three.js chunk loads alongside.
     const [g] = await Promise.all([ensureGame(), loadLanguages(cfg.languages)]);
     g.start(cfg);
+    return true;
   } catch (e) {
     if (e instanceof WebGLUnavailableError) {
       // Reloading will not help here, so offer what will instead (SHIG 55, 66, 11).
@@ -67,12 +87,11 @@ async function boot(cfg: PlayConfig): Promise<void> {
         "この端末・ブラウザでは 3D 表示（WebGL）が使えないため、始められません。ブラウザの設定でハードウェア アクセラレーションをオンにするか、別のブラウザで開いてください。",
         { reload: false },
       );
-      return;
+      return false;
     }
     screens.showStartError("読み込めませんでした。接続を確認して、再読み込みしてください。");
-    return;
+    return false;
   }
-  warmRest();
 }
 
 // Warm the game chunk on the first user interaction so START is instant — but
