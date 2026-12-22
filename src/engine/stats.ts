@@ -54,6 +54,15 @@ export class StatsTracker {
     }
   }
 
+  /**
+   * Backspace took back a correct character. It will be typed again, so it must
+   * not count twice: going back and forth over one key raised WPM, combo and score.
+   */
+  takeBack(): void {
+    this.keystrokes--;
+    this.combo = Math.max(0, this.combo - 1);
+  }
+
   /** Freeze the clock at completion. */
   finish(now: number): void {
     if (this.startedAt === null) this.startedAt = now;

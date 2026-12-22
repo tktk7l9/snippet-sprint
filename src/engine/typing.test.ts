@@ -74,7 +74,7 @@ describe("TypingSession", () => {
   it("backspaces a settled cell when there is no outstanding mistake", () => {
     const s = new TypingSession("ab");
     s.input("a");
-    expect(s.backspace()).toBe(true);
+    expect(s.backspace()).toBe("taken-back");
     expect(s.index).toBe(0);
     expect(s.cells[0].status).toBe("pending");
     expect(s.cells[0].auto).toBe(false);
@@ -86,28 +86,40 @@ describe("TypingSession", () => {
     s.input("a");
     s.input("y"); // wrong -> errored, cursor stays on "b"
     expect(s.hasError).toBe(true);
-    expect(s.backspace()).toBe(true);
+    expect(s.backspace()).toBe("error-cleared");
     expect(s.hasError).toBe(false);
     expect(s.index).toBe(1);
     expect(s.cells[0].status).toBe("correct");
     // A second backspace now steps back as usual.
-    expect(s.backspace()).toBe(true);
+    expect(s.backspace()).toBe("taken-back");
     expect(s.index).toBe(0);
   });
 
-  it("returns false when backspacing at the start with nothing to clear", () => {
+  it("takes auto-filled indentation back together with its line break", () => {
+    const s = new TypingSession("a\n  b");
+    s.input("a");
+    s.input("\n");
+    expect(s.index).toBe(4);
+    expect(s.backspace()).toBe("taken-back");
+    expect(s.index).toBe(1); // on the line break, not inside the spaces nobody typed
+    expect(s.cells.slice(1, 4).every((c) => c.status === "pending" && !c.auto)).toBe(true);
+    s.input("\n");
+    expect(s.input("b").completed).toBe(true);
+  });
+
+  it("does nothing when backspacing at the start with nothing to clear", () => {
     const s = new TypingSession("ab");
-    expect(s.backspace()).toBe(false);
+    expect(s.backspace()).toBe("nothing");
     expect(s.hasError).toBe(false);
   });
 
   it("clears a mistake at the start without stepping back", () => {
     const s = new TypingSession("ab");
     s.input("x"); // wrong, still at index 0
-    expect(s.backspace()).toBe(true);
+    expect(s.backspace()).toBe("error-cleared");
     expect(s.hasError).toBe(false);
     expect(s.index).toBe(0);
-    expect(s.backspace()).toBe(false);
+    expect(s.backspace()).toBe("nothing");
   });
 
   it("handles an empty target", () => {
@@ -116,6 +128,6 @@ describe("TypingSession", () => {
     expect(s.isComplete()).toBe(true);
     expect(s.progress).toBe(1);
     expect(s.input("x").completed).toBe(true);
-    expect(s.backspace()).toBe(false);
+    expect(s.backspace()).toBe("nothing");
   });
 });

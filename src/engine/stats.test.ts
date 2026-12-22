@@ -55,6 +55,21 @@ describe("StatsTracker", () => {
     expect(snap.wpm).toBe(computeWpm(3, 1000));
   });
 
+  it("does not count a character twice when it was taken back and typed again", () => {
+    const s = new StatsTracker();
+    s.record(true, "a", 0);
+    for (let i = 0; i < 5; i++) {
+      s.takeBack();
+      s.record(true, "a", 0);
+    }
+    expect(s.snapshot(12_000)).toMatchObject({ keystrokes: 1, combo: 1, maxCombo: 1, wpm: 1, accuracy: 1 });
+
+    s.record(false, "b", 0);
+    s.takeBack(); // the combo is already broken
+    expect(s.combo).toBe(0);
+    expect(s.snapshot(12_000)).toMatchObject({ keystrokes: 1, mistakes: 1, accuracy: 0 });
+  });
+
   it("freezes elapsed time at finish", () => {
     const t = new StatsTracker();
     t.record(true, "a", 1000);

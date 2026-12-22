@@ -70,6 +70,9 @@ export function createGame(screens: Screens): GameController {
       stats.record(correct, expected, performance.now());
       return stats.combo;
     },
+    takeBack() {
+      stats.takeBack();
+    },
     stats(now) {
       return stats.snapshot(now);
     },

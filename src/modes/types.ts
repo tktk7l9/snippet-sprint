@@ -23,6 +23,8 @@ export interface ModeServices {
   audio: AudioEngine;
   /** Record a keystroke into the shared stats; returns the resulting combo. */
   record(correct: boolean, expected: string): number;
+  /** Backspace removed a correct character: take it out of the stats again. */
+  takeBack(): void;
   /** Current shared stats snapshot. */
   stats(now: number): StatsSnapshot;
   /** End the run and show results. `score` is the headline metric; `snippet` gives the results screen its context. */
