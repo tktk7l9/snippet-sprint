@@ -10,9 +10,11 @@ import {
   type Language,
   type Snippet,
 } from "../engine/content/types.js";
-import type { BestRecord } from "../engine/records.js";
 import type { Rank } from "../engine/scoring.js";
 import { bestLine, goalLine } from "../engine/resultText.js";
+import { progressLine, weakChars } from "../engine/practice.js";
+import { loadBests, type BestRecord } from "../engine/records.js";
+import type { Focus } from "../engine/select.js";
 import type { MissEntry } from "../engine/stats.js";
 import type { PlayConfig } from "../modes/types.js";
 import { isStrayKeyActivation } from "../engine/activation.js";
@@ -74,6 +76,11 @@ function charLabel(ch: string): string {
   return ch;
 }
 
+/** The characters as the player should read them, e.g. "{  ;  ↵". */
+function charList(chars: readonly { char: string }[]): string {
+  return chars.map(({ char }) => charLabel(char)).join("  ");
+}
+
 function pills(containerId: string): HTMLButtonElement[] {
   return [...byId(containerId).querySelectorAll<HTMLButtonElement>(".pill")];
 }
@@ -95,10 +102,12 @@ export class Screens {
   private readonly langBtns = pills("lang-pills");
   private readonly catBtns = pills("cat-pills");
   private readonly diffBtns = pills("diff-pills");
+  private readonly focusBtns = pills("focus-pills");
 
   private readonly selectedLangs: Set<Language>;
   private difficulty: Difficulty | "mixed";
   private category: Category | "all";
+  private focus: Focus;
   private availability: Availability | null = null;
   private resultsShownAt = 0;
 
@@ -108,10 +117,12 @@ export class Screens {
     this.selectedLangs = new Set(prefs.languages);
     this.category = prefs.category;
     this.difficulty = prefs.difficulty;
+    this.focus = prefs.focus;
 
     // Pills are pre-rendered in the HTML (avoids layout shift); bind handlers.
     this.bindSingle(this.catBtns, (id) => (this.category = id as Category | "all"));
     this.bindSingle(this.diffBtns, (id) => (this.difficulty = id as Difficulty | "mixed"));
+    this.bindSingle(this.focusBtns, (id) => (this.focus = id as Focus));
     this.bindLangs();
     this.syncPills();
 
@@ -145,6 +156,11 @@ export class Screens {
     resultAction("btn-retry", () => handlers.onRetry());
     resultAction("btn-next", () => handlers.onNext());
     resultAction("btn-menu", () => handlers.onMenu());
+    resultAction("btn-weak", () => {
+      this.focus = "weak";
+      savePrefs(safeStore, this.config());
+      handlers.onStart(this.config());
+    });
     byId("pause-menu").addEventListener("click", () => handlers.onMenu());
     byId("help-close").addEventListener("click", () => this.hideHelp());
     byId("start-help").addEventListener("click", () => this.showHelp());
@@ -179,6 +195,7 @@ export class Screens {
       languages: [...this.selectedLangs],
       difficulty: this.difficulty,
       category: this.category,
+      focus: this.focus,
     };
   }
 
@@ -191,6 +208,9 @@ export class Screens {
   // ---- visibility ----
   showStart(): void {
     this.hideAll();
+    // Both lines follow from the runs so far, so they are due again after a round.
+    byId("start-progress").textContent = progressLine(safeStore, Object.keys(loadBests(safeStore)).length);
+    this.syncFocus();
     this.startEl.classList.add("show");
     // Enter starts right away for keyboard players (SHIG 22, 47).
     this.startBtn.focus({ preventScroll: true });
@@ -202,6 +222,7 @@ export class Screens {
     this.hideAll();
     this.populateResults(data);
     this.renderContext(data);
+    this.renderWeakPractice();
     this.resultsEl.classList.add("show");
     this.resultsShownAt = performance.now();
     byId("btn-next").focus({ preventScroll: true });
@@ -329,9 +350,38 @@ export class Screens {
       setPressed(btn, id === this.difficulty);
       btn.disabled = !!diffs && id !== "mixed" && !diffs.has(id);
     }
+    this.syncFocus();
+  }
+
+  /** "Weak characters" needs some finished runs; until then the note says so (SHIG 13, 66). */
+  private syncFocus(): void {
+    const weak = weakChars(safeStore);
+    if (this.focus === "weak" && weak.length === 0) this.focus = "any";
+    for (const btn of this.focusBtns) {
+      const id = btn.dataset.id as Focus;
+      setPressed(btn, id === this.focus);
+      btn.disabled = id === "weak" && weak.length === 0;
+    }
+    const notes: Record<Focus, string> = {
+      any:
+        weak.length > 0
+          ? `最近つまずきやすい文字: ${charList(weak)}`
+          : "クリアを重ねると、苦手な文字の多い問題を選んで練習できます",
+      new: "まだクリアしていない問題から出します",
+      weak: `次の文字が多い問題から出します: ${charList(weak)}`,
+    };
+    byId("focus-note").textContent = notes[this.focus];
   }
 
   // ---- results ----
+  /** The way from "this went wrong" to practising exactly that (SHIG 55, 89). */
+  private renderWeakPractice(): void {
+    const weak = weakChars(safeStore);
+    byId("weak-practice").hidden = weak.length === 0;
+    byId("btn-weak").hidden = this.focus === "weak";
+    byId("weak-text").textContent = `最近つまずきやすい文字: ${charList(weak)}`;
+  }
+
   /** Snippet identity and the next rank to aim for (SHIG 24, 55, 89). */
   private renderContext(data: ResultData): void {
     const meta = byId("result-meta");

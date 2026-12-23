@@ -33,6 +33,7 @@
         <div id="start-screen" class="overlay show">
           <h1 class="start-title">SNIPPET SPRINT</h1>
           <p class="start-sub">CODE TYPING TRAINER</p>
+          <p id="start-progress" class="start-progress"></p>
 
           <div class="setup-block" role="group" aria-labelledby="label-langs">
             <div class="setup-label" id="label-langs">Languages <span class="setup-note">複数選択可（1つ以上）</span></div>
@@ -132,6 +133,16 @@
             </div>
           </div>
 
+          <div class="setup-block" role="group" aria-labelledby="label-focus" aria-describedby="focus-note">
+            <div class="setup-label" id="label-focus">Focus</div>
+            <div id="focus-pills" class="pillgroup">
+              <button class="pill active" type="button" data-id="any">おまかせ</button>
+              <button class="pill" type="button" data-id="new">まだの問題</button>
+              <button class="pill" type="button" data-id="weak">苦手な文字</button>
+            </div>
+            <p id="focus-note" class="focus-note"></p>
+          </div>
+
           <!-- Sticky so the main action is always one tap away, even below 31 language pills (SHIG 20, 16, 52). -->
           <div class="start-cta">
             <div class="start-cta-row">
@@ -191,6 +202,10 @@
           <div id="result-goal" class="result-goal"></div>
           <div id="result-best"></div>
           <div id="mistakes"></div>
+          <div id="weak-practice" class="weak-practice" hidden>
+            <p id="weak-text"></p>
+            <button id="btn-weak" class="btn ghost" type="button">苦手な文字を練習</button>
+          </div>
           <div class="result-actions">
             <button id="btn-retry" class="btn" type="button">RETRY</button>
             <button id="btn-next" class="btn" type="button">NEXT</button>
@@ -214,6 +229,7 @@
           <div class="help-body">
             <p>表示された<strong>実コードのスニペット</strong>を左から1文字ずつ正確に入力します。正しい文字だけが進み（誤打は赤く光りミスとして記録）、<kbd>Enter</kbd> で改行（次行の先頭インデントは自動スキップ）。誤打のあとは <kbd>Backspace</kbd> でミスだけを取り消せます（正しく打った文字は消えません）。</p>
             <p>言語（Web・Backend・Systems・Mobile・Data &amp; Shell・Scripting・Functional の31言語と記号ドリル。複数選べます）・カテゴリ（Basics〜Algorithms）・難易度を選んで挑戦。クリアすると <strong>WPM・正確率・スコア・ランク（S〜D）</strong>と、どの記号でつまずいたかの<strong>弱点分析</strong>が出ます。</p>
+            <p>クリアを重ねると、最近つまずきやすい文字が分かってきます。スタート画面の Focus で「<strong>苦手な文字</strong>」を選ぶと、その文字が多い問題から出ます。「<strong>まだの問題</strong>」は、クリアしていない問題から出します。記録はこのブラウザの中だけに残ります。</p>
             <p><kbd>Esc</kbd> または画面上の <strong>PAUSE</strong> でポーズ · <kbd>Tab</kbd> やり直し · <kbd>Backspace</kbd> ミスの取り消し / 1文字戻る · 画面下の <strong>🔊</strong> でミュート</p>
           </div>
           <button id="help-close" class="btn" type="button">CLOSE</button>

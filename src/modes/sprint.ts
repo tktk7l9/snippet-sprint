@@ -8,6 +8,9 @@ import { TypingSession } from "../engine/typing.js";
 import { Hud } from "../ui/hud.js";
 import type { GameMode, ModeServices, PlayConfig } from "./types.js";
 
+/** Best records of this mode are stored under this prefix plus the snippet id. */
+export const RECORD_PREFIX = "sprint:";
+
 export class SprintMode implements GameMode {
   readonly id = "sprint" as const;
 
@@ -19,17 +22,24 @@ export class SprintMode implements GameMode {
 
   /** The caller has loaded `config.languages` (main.ts awaits it before a round starts). */
   begin(config: PlayConfig, replay = false): void {
+    const { weak, cleared } = this.services.practice();
     const next = selectSnippet(
       {
         languages: config.languages,
         difficulty: config.difficulty,
         category: config.category,
+        focus: config.focus,
+        weak,
+        cleared,
         excludeId: this.current?.id,
         replayId: replay ? this.current?.id : undefined,
       },
       poolFor(config.languages),
     );
     this.load(next);
+    if (config.focus === "new" && !replay && cleared.has(next.id)) {
+      this.services.toast("この条件の問題は、すべてクリア済みです");
+    }
   }
 
   private load(snippet: Snippet): void {
@@ -106,6 +116,6 @@ export class SprintMode implements GameMode {
       maxCombo: snap.maxCombo,
       length: this.current.code.length,
     });
-    this.services.finish({ score, rank, recordKey: `sprint:${this.current.id}`, snippet: this.current });
+    this.services.finish({ score, rank, recordKey: `${RECORD_PREFIX}${this.current.id}`, snippet: this.current });
   }
 }

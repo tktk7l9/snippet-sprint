@@ -4,6 +4,8 @@ import { screen, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { KEY_GRACE_MS } from "../engine/activation.js";
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type Snippet } from "../engine/content/types.js";
+import { saveRun } from "../engine/practice.js";
+import { saveResult } from "../engine/records.js";
 import { isShown, mountApp, pressKey } from "../test/dom.js";
 import { byId } from "./dom.js";
 import { Screens, type ResultData, type ScreenHandlers } from "./screens.js";
@@ -96,6 +98,7 @@ describe("Screens", () => {
         languages: ["ts"],
         difficulty: "mixed",
         category: "all",
+        focus: "any",
       });
     });
 
@@ -121,7 +124,7 @@ describe("Screens", () => {
       expect(pressedNames("cat-pills")).toEqual(["Flow"]);
       expect(pressedNames("diff-pills")).toEqual(["Hard"]);
       expect(pill("cat-pills", "All").getAttribute("aria-pressed")).toBe("false");
-      expect(screens.config()).toEqual({ languages: ["ts"], category: "flow", difficulty: "hard" });
+      expect(screens.config()).toEqual({ languages: ["ts"], category: "flow", difficulty: "hard", focus: "any" });
     });
 
     it("returns focus to START after a pointer pick so Enter still plays", async () => {
@@ -144,10 +147,12 @@ describe("Screens", () => {
       await user.click(pill("lang-pills", "Go"));
       await user.click(pill("cat-pills", "Async"));
       await user.click(pill("diff-pills", "Medium"));
+      await user.click(pill("focus-pills", "まだの問題"));
       expect(JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}")).toEqual({
         languages: ["ts", "go"],
         category: "async",
         difficulty: "medium",
+        focus: "new",
       });
 
       mountApp();
@@ -156,6 +161,58 @@ describe("Screens", () => {
       expect(pressedNames("lang-pills")).toEqual(["TS/JS", "Go"]);
       expect(pressedNames("cat-pills")).toEqual(["Async"]);
       expect(pressedNames("diff-pills")).toEqual(["Medium"]);
+      expect(pressedNames("focus-pills")).toEqual(["まだの問題"]);
+    });
+
+    describe("focus and progress", () => {
+      const store = { getItem: (k: string) => localStorage.getItem(k), setItem: (k: string, v: string) => localStorage.setItem(k, v) };
+      const stumble = (): void =>
+        saveRun(store, { code: "a;b;", misses: new Map([[";", 3]]), wpm: 42, accuracy: 0.8 });
+
+      it("keeps the weak characters switched off until there are some, and says how to get them", () => {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({ focus: "weak" }));
+        const screens = create();
+        screens.showStart();
+        expect(pill("focus-pills", "苦手な文字").disabled).toBe(true);
+        expect(pressedNames("focus-pills")).toEqual(["おまかせ"]);
+        expect(screens.config().focus).toBe("any");
+        expect(byId("focus-note").textContent).toContain("クリアを重ねると");
+        expect(byId("start-progress").textContent).toBe("");
+      });
+
+      it("names the weak characters after a round and lets the player pick them", async () => {
+        const screens = create();
+        screens.showStart();
+        stumble();
+        saveResult(store, "sprint:fixture", { wpm: 42, accuracy: 0.8, score: 100, rank: "C" });
+        screens.showStart();
+        expect(byId("start-progress").textContent).toBe("クリア 1問 · 前回 WPM 42・正確率 80%");
+        expect(byId("focus-note").textContent).toBe("最近つまずきやすい文字: ;");
+
+        await user.click(pill("focus-pills", "苦手な文字"));
+        expect(pressedNames("focus-pills")).toEqual(["苦手な文字"]);
+        expect(byId("focus-note").textContent).toBe("次の文字が多い問題から出します: ;");
+        expect(screens.config().focus).toBe("weak");
+      });
+
+      it("offers the practice on the results, and drops the button while practising", async () => {
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+        const screens = create();
+        screens.showResults(baseResult);
+        expect(byId("weak-practice").hidden).toBe(true);
+
+        stumble();
+        screens.showResults(baseResult);
+        expect(byId("weak-practice").hidden).toBe(false);
+        expect(byId("weak-text").textContent).toBe("最近つまずきやすい文字: ;");
+        await user.click(byId("btn-weak"));
+        expect(handlers.onStart).toHaveBeenCalledWith(expect.objectContaining({ focus: "weak" }));
+        expect(JSON.parse(localStorage.getItem(PREFS_KEY)!)).toMatchObject({ focus: "weak" });
+
+        screens.showResults(baseResult);
+        expect(byId("weak-practice").hidden).toBe(false);
+        expect(byId("btn-weak").hidden).toBe(true);
+      });
     });
 
     it("starts on Enter when nothing else has focus", () => {
@@ -216,7 +273,7 @@ describe("Screens", () => {
       expect(pill("diff-pills", "Mixed").disabled).toBe(false);
       expect(pressedNames("cat-pills")).toEqual(["All"]);
       expect(pressedNames("diff-pills")).toEqual(["Mixed"]);
-      expect(screens.config()).toEqual({ languages: ["ts"], category: "all", difficulty: "mixed" });
+      expect(screens.config()).toEqual({ languages: ["ts"], category: "all", difficulty: "mixed", focus: "any" });
     });
 
     it("re-evaluates feasibility for the chosen languages and category", async () => {

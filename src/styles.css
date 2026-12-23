@@ -315,6 +315,9 @@ kbd {
   line-height: 1;
 }
 #start-screen .start-sub { font-size: clamp(13px, 2vw, 17px); color: var(--accent-2); letter-spacing: 0.3em; margin: 0; opacity: 0.9; }
+.start-progress { margin: 0; font-size: 13px; line-height: 1.5; letter-spacing: 0.04em; color: var(--good); }
+.start-progress:empty { display: none; }
+.focus-note { margin: 0; min-height: 1.5em; font-size: 12px; line-height: 1.5; letter-spacing: 0.04em; color: var(--dim); white-space: pre-wrap; }
 .setup-block { display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .setup-label { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
 .start-hint { font-size: 12px; color: var(--fg); opacity: 0.6; letter-spacing: 0.18em; }
@@ -376,6 +379,9 @@ kbd {
   text-align: center;
 }
 .miss-bar { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--err), var(--warn)); }
+.weak-practice { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center; }
+.weak-practice[hidden], .weak-practice > [hidden] { display: none; }
+.weak-practice p { margin: 0; font-size: 13px; white-space: pre-wrap; }
 .miss-count { color: var(--dim); font-family: ui-monospace, monospace; }
 .result-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
