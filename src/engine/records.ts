@@ -57,6 +57,15 @@ export function bestFor(store: RecordStore, id: string): BestRecord | null {
   return Object.hasOwn(bests, id) ? bests[id] : null;
 }
 
+/** Ids that have a record under `prefix` (record keys are "<mode>:<snippet id>"). */
+export function clearedIds(store: RecordStore, prefix: string): Set<string> {
+  return new Set(
+    Object.keys(loadBests(store))
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length)),
+  );
+}
+
 export interface SaveOutcome {
   readonly best: BestRecord;
   readonly improved: boolean;

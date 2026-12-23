@@ -26,8 +26,13 @@ describe("loadPrefs", () => {
 
   it("round-trips a saved config", () => {
     const store = memory();
-    savePrefs(store, { languages: ["py", "go"], category: "async", difficulty: "hard" });
-    expect(loadPrefs(store)).toEqual({ languages: ["py", "go"], category: "async", difficulty: "hard" });
+    savePrefs(store, { languages: ["py", "go"], category: "async", difficulty: "hard", focus: "new" });
+    expect(loadPrefs(store)).toEqual({
+      languages: ["py", "go"],
+      category: "async",
+      difficulty: "hard",
+      focus: "new",
+    });
   });
 
   it("drops unknown languages and falls back when none remain", () => {
@@ -40,8 +45,11 @@ describe("loadPrefs", () => {
     expect(loadPrefs(memory(JSON.stringify({ languages: ["py", "py"] }))).languages).toEqual(["py"]);
   });
 
-  it("falls back per field for unknown category or difficulty", () => {
-    const p = loadPrefs(memory(JSON.stringify({ languages: ["ts"], category: "drill", difficulty: "insane" })));
+  it("falls back per field for an unknown category, difficulty or focus", () => {
+    const p = loadPrefs(
+      memory(JSON.stringify({ languages: ["ts"], category: "drill", difficulty: "insane", focus: "sleep" })),
+    );
+    expect(p.focus).toBe("any");
     expect(p.category).toBe("all");
     expect(p.difficulty).toBe("mixed");
   });

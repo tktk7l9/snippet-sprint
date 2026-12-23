@@ -11,11 +11,13 @@ import {
   type Language,
 } from "./content/types.js";
 import type { RecordStore } from "./records.js";
+import { FOCUS_ORDER, type Focus } from "./select.js";
 
 export interface Prefs {
   languages: Language[];
   category: Category | "all";
   difficulty: Difficulty | "mixed";
+  focus: Focus;
 }
 
 const KEY = "snippet-sprint:prefs:v1";
@@ -24,6 +26,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   languages: ["ts"] as Language[],
   category: "all",
   difficulty: "mixed",
+  focus: "any",
 });
 
 function defaults(): Prefs {
@@ -51,6 +54,7 @@ export function loadPrefs(store: RecordStore): Prefs {
   if (DIFFICULTY_ORDER.includes(raw.difficulty as Difficulty)) {
     out.difficulty = raw.difficulty as Difficulty;
   }
+  if (FOCUS_ORDER.includes(raw.focus as Focus)) out.focus = raw.focus as Focus;
   return out;
 }
 

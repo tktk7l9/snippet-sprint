@@ -116,6 +116,7 @@ describe("main bootstrap", () => {
       languages: ["ts"],
       difficulty: "mixed",
       category: "all",
+      focus: "any",
     });
     await user.click(screen.getByRole("button", { name: "START" }));
     await flush();

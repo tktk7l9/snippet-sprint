@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFor, loadBests, saveResult, type BestRecord, type RecordStore } from "./records.js";
+import { bestFor, loadBests, saveResult, type BestRecord, type RecordStore, clearedIds } from "./records.js";
 
 const returning = (val: string | null): RecordStore => ({
   getItem: () => val,
@@ -75,6 +75,14 @@ describe("bestFor", () => {
     expect(bestFor(store, "constructor")).toBeNull();
     expect(bestFor(store, "toString")).toBeNull();
     expect(bestFor(store, "__proto__")).toBeNull();
+  });
+});
+
+describe("clearedIds", () => {
+  it("returns the snippet ids recorded for one mode", () => {
+    const store = returning(JSON.stringify({ "sprint:a": rec(5), "sprint:b": rec(1), "other:c": rec(9) }));
+    expect(clearedIds(store, "sprint:")).toEqual(new Set(["a", "b"]));
+    expect(clearedIds(returning(null), "sprint:")).toEqual(new Set());
   });
 });
 

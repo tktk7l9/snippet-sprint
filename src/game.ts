@@ -12,10 +12,11 @@ import { KeyEcho } from "./input/dedupe.js";
 import { attachMobileInput, focusSink, isTouchDevice } from "./input/mobile.js";
 import { StatsTracker } from "./engine/stats.js";
 import type { Rank } from "./engine/scoring.js";
-import { bestFor, saveResult, type RecordStore } from "./engine/records.js";
+import { saveRun, weakChars } from "./engine/practice.js";
+import { bestFor, clearedIds, saveResult, type RecordStore } from "./engine/records.js";
 import { loadMuted, saveMuted } from "./engine/prefs.js";
 import { fitFrame } from "./engine/viewport.js";
-import { SprintMode } from "./modes/sprint.js";
+import { RECORD_PREFIX, SprintMode } from "./modes/sprint.js";
 import type { GameMode, ModeServices, PlayConfig } from "./modes/types.js";
 import type { Snippet } from "./engine/content/types.js";
 import type { Screens } from "./ui/screens.js";
@@ -76,6 +77,9 @@ export function createGame(screens: Screens): GameController {
     stats(now) {
       return stats.snapshot(now);
     },
+    practice() {
+      return { weak: weakChars(store), cleared: clearedIds(store, RECORD_PREFIX) };
+    },
     finish(opts) {
       finishRun(opts.score, opts.rank, opts.recordKey, opts.snippet);
     },
@@ -109,6 +113,7 @@ export function createGame(screens: Screens): GameController {
       score,
       rank,
     });
+    saveRun(store, { code: snippet.code, misses: stats.missByChar, wpm: snap.wpm, accuracy: snap.accuracy });
     audio.complete();
     state = "results";
     active?.end();

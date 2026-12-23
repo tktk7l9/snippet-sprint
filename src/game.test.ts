@@ -51,7 +51,7 @@ vi.mock("./render/effects.js", () => ({
   },
 }));
 
-const CONFIG = { languages: ["go" as const], difficulty: "mixed" as const, category: "all" as const };
+const CONFIG = { languages: ["go" as const], difficulty: "mixed" as const, category: "all" as const, focus: "any" as const };
 
 class SilentAudioContext {
   state = "running";
@@ -262,6 +262,27 @@ describe("createGame", () => {
     // With no outstanding miss it steps back one character as before.
     pressKey("Backspace");
     expect(spans()).toEqual(["ch current", "ch pending"]);
+  });
+
+  it("remembers mistakes across runs and offers to practise those characters", async () => {
+    const h = await boot();
+    for (let round = 0; round < 2; round++) {
+      h.game.start(CONFIG);
+      pressKey("a");
+      pressKey("x");
+      h.tick(3000);
+      pressKey("b");
+    }
+    expect(byId("weak-practice").hidden).toBe(false);
+    expect(byId("weak-text").textContent).toBe("最近つまずきやすい文字: b");
+
+    h.tick(1000);
+    byId("btn-weak").click();
+    expect(h.handlers.onStart).toHaveBeenLastCalledWith(expect.objectContaining({ focus: "weak" }));
+    expect(isShown("play-hud")).toBe(true);
+    const options = mocks.selectSnippet.mock.lastCall![0];
+    expect(options).toMatchObject({ focus: "weak", weak: [{ char: "b", rate: 0.5 }] });
+    expect(options.cleared).toEqual(new Set(["fixture"]));
   });
 
   it("lists the characters that were mistyped", async () => {

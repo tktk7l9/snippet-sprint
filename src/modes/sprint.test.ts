@@ -23,7 +23,7 @@ vi.mock("../engine/select.js", () => ({ selectSnippet }));
 const loaded = vi.hoisted(() => vi.fn());
 vi.mock("../engine/content/index.js", () => ({ poolFor: loaded }));
 
-const config: PlayConfig = { languages: ["ts"], difficulty: "mixed", category: "all" };
+const config: PlayConfig = { languages: ["ts"], difficulty: "mixed", category: "all", focus: "any" };
 
 function makeServices() {
   let stats = new StatsTracker();
@@ -39,6 +39,7 @@ function makeServices() {
     }),
     takeBack: vi.fn(() => stats.takeBack()),
     stats: vi.fn((now: number) => stats.snapshot(now)),
+    practice: vi.fn(() => ({ weak: [], cleared: new Set<string>() })),
     finish: vi.fn(),
     toast: vi.fn(),
   } satisfies ModeServices;
@@ -70,6 +71,9 @@ describe("SprintMode", () => {
         languages: ["ts"],
         difficulty: "mixed",
         category: "all",
+        focus: "any",
+        weak: [],
+        cleared: new Set(),
         excludeId: undefined,
         replayId: undefined,
       },
@@ -93,6 +97,28 @@ describe("SprintMode", () => {
     expect(byId("meta-lang").textContent).toBe("Python");
     mode.begin(config, true);
     expect(selectSnippet).toHaveBeenLastCalledWith(expect.objectContaining({ excludeId: "b", replayId: "b" }), [snippetA, snippetB]);
+  });
+
+  it("hands the player's weak characters and cleared snippets to the draw", () => {
+    const practice = { weak: [{ char: ";", rate: 0.3 }], cleared: new Set(["b"]) };
+    env.services.practice.mockReturnValue(practice as never);
+    mode.begin({ ...config, focus: "weak" });
+    expect(selectSnippet).toHaveBeenLastCalledWith(
+      expect.objectContaining({ focus: "weak", ...practice }),
+      expect.anything(),
+    );
+  });
+
+  it("says so when only cleared snippets are left for the new focus", () => {
+    env.services.practice.mockReturnValue({ weak: [], cleared: new Set(["b"]) });
+    mode.begin({ ...config, focus: "new" });
+    expect(env.services.toast).not.toHaveBeenCalled();
+    env.services.practice.mockReturnValue({ weak: [], cleared: new Set(["a", "b"]) });
+    mode.begin({ ...config, focus: "new" });
+    expect(env.services.toast).toHaveBeenCalledWith("この条件の問題は、すべてクリア済みです");
+    env.services.toast.mockClear();
+    mode.begin({ ...config, focus: "new" }, true);
+    expect(env.services.toast).not.toHaveBeenCalled();
   });
 
   it("a correct key advances, sparks, clicks and updates the HUD", () => {
